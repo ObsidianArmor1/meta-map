@@ -1087,3 +1087,7 @@ body.meta-paging #map:not(.pr-mapped) .leaflet-control-container { visibility: h
 .cty-chip .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cty-chip .x { color: var(--muted); }
 #map.pr-mapped .cty-box, body.at-home .cty-box { display: none; }
+
+/* Background map filters (app.js BASES): Google's light map inverted to a dark one, satellite dimmed. */
+.base-dark { filter: invert(1) hue-rotate(180deg) brightness(0.82) contrast(0.9) saturate(0.55); }
+.base-sat { filter: brightness(0.72) saturate(0.85); }

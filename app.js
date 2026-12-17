@@ -582,10 +582,64 @@ map.setView([22, 5], Math.max(2, Math.floor(2 * Math.log2(map.getSize().x / 256)
 map.createPane("dots").style.zIndex = 350;
 map.createPane("labels").style.zIndex = 450;
 map.getPane("labels").style.pointerEvents = "none";
+// ---------- background map ----------
+// Google's own map tiles (the images Google Maps itself shows; no key) by default, darkened with a
+// CSS filter so the meta colors stay readable, plus Street View's blue coverage lines (Google's
+// "svv" layer, as in map-making.app). Esri's dark canvas, the earlier background, stays a choice.
+// Choices are remembered in localStorage: "meta-map-base" and "meta-map-sv".
 const esri = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/{layer}/MapServer/tile/{z}/{y}/{x}";
-const attribution = "Esri, HERE, Garmin, &copy; OpenStreetMap contributors";
-const baseTiles = L.tileLayer(esri, { layer: "World_Dark_Gray_Base", maxNativeZoom: 16, attribution }).addTo(map);
-const labelTiles = L.tileLayer(esri, { layer: "World_Dark_Gray_Reference", maxNativeZoom: 16, pane: "labels", opacity: 0.85 }).addTo(map);
+const googleUrl = (lyrs) => `https://mt{s}.google.com/vt/lyrs=${lyrs}&hl=en&x={x}&y={y}&z={z}`;
+const GOOGLE = "Map data &copy; Google";
+const BASES = {
+  dark: { url: googleUrl("m"), cls: "base-dark", labels: false, attribution: GOOGLE, max: 20 },
+  google: { url: googleUrl("m"), cls: "", labels: false, attribution: GOOGLE, max: 20 },
+  satellite: { url: googleUrl("y"), cls: "base-sat", labels: false, attribution: GOOGLE, max: 20 },
+  esri: { url: esri, cls: "", labels: true, attribution: "Esri, HERE, Garmin, &copy; OpenStreetMap contributors", max: 16 },
+};
+const SV_URL = "https://mts{s}.googleapis.com/vt?hl=en&lyrs=svv%7Ccb_client:apiv3&style=40,18&x={x}&y={y}&z={z}";
+const SV_OPACITY = 0.7;
+let baseMode = "dark", svLines = true;
+try {
+  const b = localStorage.getItem("meta-map-base"); if (BASES[b]) baseMode = b;
+  svLines = localStorage.getItem("meta-map-sv") !== "0";
+} catch (_) { /* private mode: defaults */ }
+function baseLayer(mode = baseMode, extra = {}) {
+  const b = BASES[mode];
+  return L.tileLayer(b.url, { subdomains: "0123", layer: "World_Dark_Gray_Base", maxNativeZoom: b.max, className: b.cls, ...extra });
+}
+let baseTiles = baseLayer(baseMode, { attribution: BASES[baseMode].attribution }).addTo(map);
+const labelTiles = L.tileLayer(esri, { layer: "World_Dark_Gray_Reference", maxNativeZoom: 16, pane: "labels", opacity: 0.85 });
+if (BASES[baseMode].labels) labelTiles.addTo(map);
+const svTiles = L.tileLayer(SV_URL, { subdomains: "0123", maxNativeZoom: 20, opacity: SV_OPACITY, zIndex: 2 });
+if (svLines) svTiles.addTo(map);
+// Background on (map view) or off (Space view), honoring the current choices.
+function tilesOn() {
+  baseTiles.addTo(map);
+  if (BASES[baseMode].labels) labelTiles.addTo(map); else labelTiles.remove();
+  if (svLines) svTiles.addTo(map); else svTiles.remove();
+}
+function tilesOff() { baseTiles.remove(); labelTiles.remove(); svTiles.remove(); }
+function syncBaseUi() {
+  for (const b of document.querySelectorAll("#base-mode button")) b.setAttribute("aria-pressed", String(b.dataset.base === baseMode));
+  const t = document.getElementById("sv-toggle");
+  if (t) { t.setAttribute("aria-pressed", String(svLines)); t.textContent = svLines ? "On" : "Off"; }
+}
+function setBase(mode) {
+  if (!BASES[mode] || mode === baseMode) return;
+  const onMap = map.hasLayer(baseTiles), opacity = baseTiles.options.opacity;
+  map.removeLayer(baseTiles);
+  baseMode = mode;
+  baseTiles = baseLayer(mode, { attribution: BASES[mode].attribution, opacity });
+  if (onMap) tilesOn();
+  try { localStorage.setItem("meta-map-base", mode); } catch (_) { /* */ }
+  syncBaseUi();
+}
+function setSvLines(on) {
+  svLines = on;
+  if (map.hasLayer(baseTiles)) tilesOn();
+  try { localStorage.setItem("meta-map-sv", on ? "1" : "0"); } catch (_) { /* */ }
+  syncBaseUi();
+}
 function wrapNear(lng, ref) { return lng + 360 * Math.round((ref - lng) / 360); }
 
 // ---------- WebGL dots ----------
@@ -1437,8 +1491,8 @@ async function setView(view, { animate = true } = {}) {
   $("hover-card").hidden = true;
   clearPin();
   const finish = () => {
-    if (view === "map") { baseTiles.addTo(map); labelTiles.addTo(map); fadeTiles(0); }
-    else { baseTiles.remove(); labelTiles.remove(); }
+    if (view === "map") { tilesOn(); fadeTiles(0); }
+    else tilesOff();
     // Leaflet attaches the world-wrap drag hooks when dragging is enabled, so re-enable it.
     map.options.worldCopyJump = view === "map";
     map.dragging.disable();
@@ -1470,7 +1524,7 @@ async function setView(view, { animate = true } = {}) {
   // Frame both layouts (unless a morph is already running and framed), then blend. The basemap
   // fades with the dots (gone in Space), instead of cutting at one end of the animation.
   if (!morph.frame) fitBoth();
-  if (!map.hasLayer(baseTiles)) { fadeTiles(1); baseTiles.addTo(map); labelTiles.addTo(map); }
+  if (!map.hasLayer(baseTiles)) { fadeTiles(1); tilesOn(); }
   cancelAnimationFrame(morph.frame);
   Object.assign(morph, { from: morph.t, to: target, start: performance.now() });
   const tick = (now) => {
@@ -1488,6 +1542,7 @@ async function setView(view, { animate = true } = {}) {
 function fadeTiles(t) {
   baseTiles.setOpacity(1 - t);
   labelTiles.setOpacity(0.85 * (1 - t));
+  svTiles.setOpacity(SV_OPACITY * (1 - t));
 }
 // The whole unit square: the world map and the Space layout both fit.
 function fitBoth() {
@@ -1890,8 +1945,8 @@ function locate(lat, lng) {
       zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false,
       doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false,
     });
-    L.tileLayer(esri, { layer: "World_Dark_Gray_Base", maxNativeZoom: 16 }).addTo(locator);
-    L.tileLayer(esri, { layer: "World_Dark_Gray_Reference", maxNativeZoom: 16, opacity: 0.8 }).addTo(locator);
+    baseLayer().addTo(locator);
+    if (BASES[baseMode].labels) L.tileLayer(esri, { layer: "World_Dark_Gray_Reference", maxNativeZoom: 16, opacity: 0.8 }).addTo(locator);
     locatorPin = L.circleMarker([lat, lng], {
       radius: 7, color: "#ffffff", weight: 3, fillColor: "#06070a", fillOpacity: 1, interactive: false,
     }).addTo(locator);
@@ -2394,7 +2449,7 @@ function ensureInsetMap() {
     wheelPxPerZoomLevel: 90, attributionControl: false, zoomControl: false, worldCopyJump: false,
   });
   split.map.createPane("dots").style.zIndex = 350;
-  split.tiles = L.tileLayer(esri, { layer: "World_Dark_Gray_Base", maxNativeZoom: 16 });
+  split.tiles = baseLayer();
   split.dots = createDots(split.map, points.geo.xy);
   const g = split.dots.gl;
   g.bindBuffer(g.ARRAY_BUFFER, split.dots.space);
@@ -2933,3 +2988,8 @@ function readHash() {
   $("loading").hidden = false;
   $("loading").textContent = error.message;
 });
+
+// Tools: background map and Street View lines.
+for (const b of document.querySelectorAll("#base-mode button")) b.addEventListener("click", () => setBase(b.dataset.base));
+document.getElementById("sv-toggle").addEventListener("click", () => setSvLines(!svLines));
+syncBaseUi();

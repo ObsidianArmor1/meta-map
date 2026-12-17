@@ -6,7 +6,7 @@
   <title>Meta Map</title>
   <link rel="preconnect" href="https://streetviewpixels-pa.clients6.google.com" crossorigin>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-  <link rel="stylesheet" href="styles.css?v=84">
+  <link rel="stylesheet" href="styles.css?v=85">
 </head>
 <body>
   <div id="map"></div>
@@ -199,6 +199,19 @@
       </div>
     </div>
     <div class="tool-row">
+      <div><b>Background</b><span>Google's map (darkened so the colors read), as is, satellite, or the earlier Esri map.</span></div>
+      <div class="segmented-control small" id="base-mode" role="group" aria-label="Background map">
+        <button type="button" data-base="dark" aria-pressed="true">Dark</button>
+        <button type="button" data-base="google" aria-pressed="false">Google</button>
+        <button type="button" data-base="satellite" aria-pressed="false">Satellite</button>
+        <button type="button" data-base="esri" aria-pressed="false">Esri</button>
+      </div>
+    </div>
+    <div class="tool-row">
+      <div><b>Street View lines</b><span>Google's blue coverage lines under the dots, as in Google Maps.</span></div>
+      <button type="button" class="toggle" id="sv-toggle" aria-pressed="true">On</button>
+    </div>
+    <div class="tool-row">
       <div><b>Linked view</b><span>The other layout in a corner. Hover either to see the same panos in both.</span></div>
       <button type="button" class="toggle" id="split-toggle" aria-pressed="false">Off</button>
     </div>
@@ -260,7 +273,7 @@
   <div class="loading" id="loading">Loading</div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script src="app.js?v=120"></script>
+  <script src="app.js?v=121"></script>
   <script src="explore.js?v=17"></script>
   <script src="practice.js?v=23"></script>
   <script src="metapage.js?v=7"></script>

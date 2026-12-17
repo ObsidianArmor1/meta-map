@@ -134,6 +134,14 @@ its one-line hint, keys `1`-`5`) and **Tools**. Before this the bar mixed places
 in one row (Explore | Map | Space, five level buttons, Train) and home named different things
 (Practice vs Train, Space but no Map).
 
+**Background** (Tools): Google's own map tiles by default, the same images Google Maps shows,
+loaded without an API key the way map-making.app does, darkened with a CSS filter so meta colors
+stay readable (Dark); or Google as is, Google satellite, or the earlier Esri dark canvas. **Street
+View lines** (Tools) adds Google's blue coverage layer under the dots. Both choices are remembered
+(`meta-map-base`, `meta-map-sv` in localStorage). Using Google's tiles outside the key-based Maps
+API is against Google's terms; the realistic risk is that Google blocks the tiles, in which case
+the Esri choice still works.
+
 **Highlight countries** (the box under World | Space on the map): type a country and press Enter.
 One country keeps its locations in their meta colors and dims everything else; up to four get one
 color each (blue, amber, magenta, lime), so in Space you see which regions of look-space each fills
