@@ -584,8 +584,8 @@ map.createPane("labels").style.zIndex = 450;
 map.getPane("labels").style.pointerEvents = "none";
 // ---------- background map ----------
 // Google's own map tiles (the images Google Maps itself shows; no key) by default, darkened with a
-// CSS filter so the meta colors stay readable, plus Street View's blue coverage lines (Google's
-// "svv" layer, as in map-making.app). Esri's dark canvas, the earlier background, stays a choice.
+// CSS filter so the meta colors stay readable, plus Street View's blue coverage lines (official
+// coverage only, as in map-making.app). Esri's dark canvas, the earlier background, stays a choice.
 // Choices are remembered in localStorage: "meta-map-base" and "meta-map-sv".
 const esri = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/{layer}/MapServer/tile/{z}/{y}/{x}";
 const googleUrl = (lyrs) => `https://mt{s}.google.com/vt/lyrs=${lyrs}&hl=en&x={x}&y={y}&z={z}`;
@@ -596,7 +596,9 @@ const BASES = {
   satellite: { url: googleUrl("y"), cls: "base-sat", labels: false, attribution: GOOGLE, max: 20 },
   esri: { url: esri, cls: "", labels: true, attribution: "Esri, HERE, Garmin, &copy; OpenStreetMap contributors", max: 16 },
 };
-const SV_URL = "https://mts{s}.googleapis.com/vt?hl=en&lyrs=svv%7Ccb_client:apiv3&style=40,18&x={x}&y={y}&z={z}";
+// Official coverage only (image type 2, "cc" = 1e2), the layer GeoGuessr tools draw. The plain
+// "lyrs=svv" layer also drew third-party imagery, e.g. all of Timor-Leste, which has no official coverage.
+const SV_URL = "https://www.google.com/maps/vt?pb=!1m7!8m6!1m3!1i{z}!2i{x}!3i{y}!2i9!3x1!2m8!1e2!2ssvv!4m2!1scc!2s*211m3*211e2*212b1*213e2!4m2!1ssvl!2s*211b0*212b1!3m8!2sen!3sus!5e1105!12m4!1e68!2m2!1sset!2sRoadmap!4e0!5m4!1e0!8m2!1e1!1e1!6m6!1e12!2i2!11e0!39b0!44e0!50e0";
 const SV_OPACITY = 0.7;
 let baseMode = "dark", svLines = true;
 try {
@@ -610,7 +612,7 @@ function baseLayer(mode = baseMode, extra = {}) {
 let baseTiles = baseLayer(baseMode, { attribution: BASES[baseMode].attribution }).addTo(map);
 const labelTiles = L.tileLayer(esri, { layer: "World_Dark_Gray_Reference", maxNativeZoom: 16, pane: "labels", opacity: 0.85 });
 if (BASES[baseMode].labels) labelTiles.addTo(map);
-const svTiles = L.tileLayer(SV_URL, { subdomains: "0123", maxNativeZoom: 20, opacity: SV_OPACITY, zIndex: 2 });
+const svTiles = L.tileLayer(SV_URL, { maxNativeZoom: 20, opacity: SV_OPACITY, zIndex: 2 });
 if (svLines) svTiles.addTo(map);
 // Background on (map view) or off (Space view), honoring the current choices.
 function tilesOn() {

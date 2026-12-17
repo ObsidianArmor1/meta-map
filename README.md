@@ -137,7 +137,8 @@ in one row (Explore | Map | Space, five level buttons, Train) and home named dif
 **Background** (Tools): Google's own map tiles by default, the same images Google Maps shows,
 loaded without an API key the way map-making.app does, darkened with a CSS filter so meta colors
 stay readable (Dark); or Google as is, Google satellite, or the earlier Esri dark canvas. **Street
-View lines** (Tools) adds Google's blue coverage layer under the dots. Both choices are remembered
+View lines** (Tools) adds Google's blue lines for official coverage only under the dots (the plain `svv` layer also drew
+third-party imagery, e.g. all of Timor-Leste). Both choices are remembered
 (`meta-map-base`, `meta-map-sv` in localStorage). Using Google's tiles outside the key-based Maps
 API is against Google's terms; the realistic risk is that Google blocks the tiles, in which case
 the Esri choice still works.
